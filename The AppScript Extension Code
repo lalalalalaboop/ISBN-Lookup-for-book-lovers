@@ -1,0 +1,38 @@
+function GETBOOKINFO(isbn) {
+  isbn = isbn.toString().trim();
+
+  // --- 1. Try OpenLibrary first ---
+  var olUrl = "https://openlibrary.org/api/books?bibkeys=ISBN:" + isbn + "&format=json&jscmd=data";
+  var olResponse = UrlFetchApp.fetch(olUrl);
+  var olData = JSON.parse(olResponse.getContentText());
+  var key = "ISBN:" + isbn;
+
+  if (olData[key]) {
+    var book = olData[key];
+    var title = book.title || "";
+    var authors = book.authors ? book.authors.map(a => a.name).join(", ") : "";
+    var publishers = book.publishers ? book.publishers.map(p => p.name).join(", ") : "";
+    var publishDate = book.publish_date || "";
+
+    return [title, authors, publishers, publishDate];
+  }
+
+  // --- 2. If OpenLibrary fails, try Google Books ---
+  var gbUrl = "https://www.googleapis.com/books/v1/volumes?q=isbn:" + isbn;
+  var gbResponse = UrlFetchApp.fetch(gbUrl);
+  var gbData = JSON.parse(gbResponse.getContentText());
+
+  if (gbData.totalItems > 0) {
+    var info = gbData.items[0].volumeInfo;
+
+    var title = info.title || "";
+    var authors = info.authors ? info.authors.join(", ") : "";
+    var publishers = info.publisher || "";
+    var publishDate = info.publishedDate || "";
+
+    return [title, authors, publishers, publishDate];
+  }
+
+  // --- 3. If BOTH fail ---
+  return ["Not found", "", "", ""];
+}
